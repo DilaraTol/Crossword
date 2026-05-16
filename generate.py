@@ -99,7 +99,16 @@ class CrosswordCreator():
         (Remove any values that are inconsistent with a variable's unary
          constraints; in this case, the length of the word.)
         """
-        raise NotImplementedError
+        for var in self.domains:
+            remove_words = set()
+
+            for word in self.domains[var]:
+                if len(word) != var.length:
+                    remove_words.add(word)
+
+            for word in remove_words:
+                self.domains[var].remove(word)
+        
 
     def revise(self, x, y):
         """
@@ -110,7 +119,35 @@ class CrosswordCreator():
         Return True if a revision was made to the domain of `x`; return
         False if no revision was made.
         """
-        raise NotImplementedError
+        revised = False
+
+    overlap = self.crossword.overlaps[x, y]
+
+    if overlap is None:
+        return False
+
+        i, j = overlap
+
+        remove_words = set()
+
+        for word_x in self.domains[x]:
+
+            found = False
+
+            for word_y in self.domains[y]:
+                if word_x[i] == word_y[j]:
+                    found = True
+                    break
+
+            if not found:
+                remove_words.add(word_x)
+
+        for word in remove_words:
+            self.domains[x].remove(word)
+            revised = True
+
+        return revised
+        
 
     def ac3(self, arcs=None):
         """
@@ -121,21 +158,45 @@ class CrosswordCreator():
         Return True if arc consistency is enforced and no domains are empty;
         return False if one or more domains end up empty.
         """
-        raise NotImplementedError
+        if arcs is None:
+            queue = []
+
+            for x in self.crossword.variables:
+                for y in self.crossword.neighbors(x):
+                    queue.append((x, y))
+        else:
+            queue = arcs.copy()
+
+        while queue:
+
+            x, y = queue.pop(0)
+
+            if self.revise(x, y):
+
+                if len(self.domains[x]) == 0:
+                    return False
+
+                for z in self.crossword.neighbors(x):
+                    if z != y:
+                        queue.append((z, x))
+
+        return True
+        
 
     def assignment_complete(self, assignment):
         """
         Return True if `assignment` is complete (i.e., assigns a value to each
         crossword variable); return False otherwise.
         """
-        raise NotImplementedError
+        return len(assignment) == len(self.crossword.variables)
+        
 
     def consistent(self, assignment):
         """
         Return True if `assignment` is consistent (i.e., words fit in crossword
         puzzle without conflicting characters); return False otherwise.
         """
-        raise NotImplementedError
+        
 
     def order_domain_values(self, var, assignment):
         """
@@ -144,7 +205,7 @@ class CrosswordCreator():
         The first value in the list, for example, should be the one
         that rules out the fewest values among the neighbors of `var`.
         """
-        raise NotImplementedError
+        
 
     def select_unassigned_variable(self, assignment):
         """
@@ -154,7 +215,7 @@ class CrosswordCreator():
         degree. If there is a tie, any of the tied variables are acceptable
         return values.
         """
-        raise NotImplementedError
+        
 
     def backtrack(self, assignment):
         """
@@ -165,7 +226,7 @@ class CrosswordCreator():
 
         If no assignment is possible, return None.
         """
-        raise NotImplementedError
+        
 
 
 def main():
