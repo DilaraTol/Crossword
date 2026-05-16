@@ -121,10 +121,10 @@ class CrosswordCreator():
         """
         revised = False
 
-    overlap = self.crossword.overlaps[x, y]
+        overlap = self.crossword.overlaps[x, y]
 
-    if overlap is None:
-        return False
+        if overlap is None:
+            return False
 
         i, j = overlap
 
@@ -147,7 +147,6 @@ class CrosswordCreator():
             revised = True
 
         return revised
-        
 
     def ac3(self, arcs=None):
         """
