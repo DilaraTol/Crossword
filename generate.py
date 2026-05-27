@@ -195,7 +195,31 @@ class CrosswordCreator():
         Return True if `assignment` is consistent (i.e., words fit in crossword
         puzzle without conflicting characters); return False otherwise.
         """
-        
+        words = list(assignment.values())
+
+        if len(words) != len(set(words)):
+            return False
+
+        for var in assignment:
+
+            word = assignment[var]
+
+            if len(word) != var.length:
+                return False
+
+            for neighbor in self.crossword.neighbors(var):
+
+                if neighbor in assignment:
+
+                    overlap = self.crossword.overlaps[var, neighbor]
+
+                    i, j = overlap
+
+                    if assignment[var][i] != assignment[neighbor][j]:
+                        return False
+
+        return True
+            
 
     def order_domain_values(self, var, assignment):
         """
@@ -204,6 +228,32 @@ class CrosswordCreator():
         The first value in the list, for example, should be the one
         that rules out the fewest values among the neighbors of `var`.
         """
+        values = []
+
+        for word in self.domains[var]:
+
+            conflicts = 0
+
+            for neighbor in self.crossword.neighbors(var):
+
+                if neighbor not in assignment:
+
+                    overlap = self.crossword.overlaps[var, neighbor]
+
+                    if overlap is not None:
+
+                        i, j = overlap
+
+                        for neighbor_word in self.domains[neighbor]:
+
+                            if word[i] != neighbor_word[j]:
+                                conflicts += 1
+
+            values.append((word, conflicts))
+
+        values.sort(key=lambda item: item[1])
+
+        return [word for word, conflicts in values]
         
 
     def select_unassigned_variable(self, assignment):
@@ -214,7 +264,20 @@ class CrosswordCreator():
         degree. If there is a tie, any of the tied variables are acceptable
         return values.
         """
-        
+        unassigned = []
+
+        for var in self.crossword.variables:
+            if var not in assignment:
+                unassigned.append(var)
+
+        unassigned.sort(
+            key=lambda var: (
+                len(self.domains[var]),
+                -len(self.crossword.neighbors(var))
+            )
+        )
+
+        return unassigned[0]
 
     def backtrack(self, assignment):
         """
@@ -225,7 +288,25 @@ class CrosswordCreator():
 
         If no assignment is possible, return None.
         """
-        
+        if self.assignment_complete(assignment):
+            return assignment
+
+        var = self.select_unassigned_variable(assignment)
+
+        for value in self.order_domain_values(var, assignment):
+
+            new_assignment = assignment.copy()
+
+            new_assignment[var] = value
+
+            if self.consistent(new_assignment):
+
+                result = self.backtrack(new_assignment)
+
+                if result is not None:
+                    return result
+
+        return None
 
 
 def main():
